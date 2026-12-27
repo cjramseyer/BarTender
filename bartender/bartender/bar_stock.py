@@ -12,7 +12,7 @@ STOCK_CATEGORY_CHOICES = (
 
 DEFAULT_HIDDEN_STOCK_CATEGORIES = (
     "Garnish", "Garnishes", "Syrups", "Bitters", "Mixers", "Tonic / Soda",
-    "Juice", "Other", "Ingredients", "Fruit", "Sweeteners", "Spices",
+    "Juice", "Other", "Fruit", "Sweeteners", "Spices",
 )
 
 
