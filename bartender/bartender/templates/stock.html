@@ -366,6 +366,7 @@ content %}
     document.getElementById("stockQuantity").value = item.quantity;
     setStockSizeFromItem(item);
     document.getElementById("stockNotes").value = item.notes || "";
+    populateCategoryOptions();
     openModal("addStockModal");
   }
 
@@ -429,6 +430,7 @@ content %}
     document.getElementById("stockStandardSize").value = "";
     document.getElementById("stockCustomSize").value = "";
     toggleCustomStockSize();
+    populateCategoryOptions();
     openModal("addStockModal");
   }
 
