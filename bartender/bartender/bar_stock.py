@@ -11,8 +11,8 @@ STOCK_CATEGORY_CHOICES = (
 
 
 DEFAULT_HIDDEN_STOCK_CATEGORIES = (
-    "Garnish", "Garnishes", "Syrups", "Bitters", "Mixers", "Tonic / Soda",
-    "Juice", "Other", "Ingredients", "Fruit", "Sweeteners", "Spices", "Ice",
+    "Garnish", "Syrups", "Bitters", "Mixers", "Tonic / Soda",
+    "Juice", "Other", "Fruit", "Sweeteners", "Spices",
 )
 
 
@@ -26,7 +26,9 @@ def normalize_hidden_stock_categories(value) -> list[str]:
             continue
         category = category.strip()
         if category and category.casefold() not in seen:
-            categories.append(category)
+            # Only include categories that are still valid
+            if category.casefold() in {cat.casefold() for cat in DEFAULT_HIDDEN_STOCK_CATEGORIES}:
+                categories.append(category)
             seen.add(category.casefold())
     return categories
 

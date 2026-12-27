@@ -10,6 +10,17 @@ content %}
     </button>
   </div>
 </div>
+
+<button
+  id="scrollToTopBtn"
+  class="scroll-to-top-btn"
+  onclick="scrollToTop()"
+  title="Scroll to top"
+  aria-label="Scroll to top"
+>
+  ↑
+</button>
+
 {% if not settings.bar_stock_enabled %}
 <p class="muted" role="status">
   Bar stock is disabled. Ingredient availability is unknown.
@@ -66,4 +77,30 @@ stock', 'missing_stock': 'Stock item missing'} %} {% for drink in drink_groups
 <p class="muted" role="status">
   No missing or out-of-stock recipe ingredients.
 </p>
-{% endif %} {% endblock %}
+{% endif %} {% endblock %} {% block scripts %}
+<script>
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function restoreScrollPosition() {
+    const savedScrollTop = sessionStorage.getItem("shopping-list-scroll-top");
+    if (savedScrollTop) {
+      window.scrollTo(0, parseInt(savedScrollTop, 10));
+      sessionStorage.removeItem("shopping-list-scroll-top");
+    }
+  }
+
+  function toggleScrollToTopButton() {
+    const btn = document.getElementById("scrollToTopBtn");
+    if (!btn) return;
+    btn.style.display = window.scrollY > 300 ? "block" : "none";
+  }
+
+  window.addEventListener("scroll", toggleScrollToTopButton);
+  document.addEventListener("DOMContentLoaded", () => {
+    restoreScrollPosition();
+    toggleScrollToTopButton();
+  });
+</script>
+{% endblock %}
