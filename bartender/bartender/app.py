@@ -3925,15 +3925,7 @@ def settings():
     return render_template(
         "settings.html",
         settings=template_settings,
-        stock_category_choices=sorted({
-            category.strip().casefold(): category.strip()
-            for category in (
-                list(STOCK_CATEGORY_CHOICES)
-                + [item.get("category", "") for item in data.get("bar_stock", [])]
-                + template_settings.get("public_stock_hidden_categories", [])
-            )
-            if isinstance(category, str) and category.strip()
-        }.values(), key=str.casefold),
+        stock_category_choices=data["settings"].get("stock_category_choices", list(STOCK_CATEGORY_CHOICES)),
         taps=data.get("taps", []),
         inline_devices=(
             [
