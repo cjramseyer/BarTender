@@ -614,6 +614,47 @@ content %}
       </details>
 
       <details class="settings-collapsible">
+        <summary>Bar Stock Categories</summary>
+        <div class="settings-collapsible-body">
+          <div class="form-group">
+            <label>Available Categories</label>
+            <small class="muted">
+              Manage categories available in the bar stock dropdown.
+            </small>
+            <div
+              id="stockCategoryList"
+              class="stack-gap-sm"
+              style="margin-top: 8px"
+            ></div>
+            <div
+              style="
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                margin-top: 8px;
+              "
+            >
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                onclick="addStockCategoryRow()"
+              >
+                + Add Category
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                onclick="resetStockCategoriesToDefaults()"
+              >
+                Reset Categories
+              </button>
+              <span id="stockCategoryResetMsg" class="save-msg"></span>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-collapsible">
         <summary>Pour Presets</summary>
         <div class="settings-collapsible-body">
           <div class="form-group">
@@ -1798,6 +1839,9 @@ content %}
   const DEFAULT_KEG_TYPE_CHOICES = JSON.parse(
     `{{ (settings.keg_type_choices or []) | tojson }}`,
   );
+  const DEFAULT_STOCK_CATEGORIES = JSON.parse(
+    `{{ (settings.stock_category_choices or []) | tojson }}`,
+  );
   const DEFAULT_POUR_OPTIONS = JSON.parse(
     `{{ (settings.pour_options or []) | tojson }}`,
   );
@@ -2172,6 +2216,7 @@ content %}
       ? document.getElementById("defaultKegType").value
       : "";
     payload.keg_type_choices = collectKegTypeChoices();
+    payload.stock_category_choices = collectStockCategories();
     payload.pour_options = collectPourOptions();
     payload.default_pour_preset = document.getElementById("defaultPourPreset")
       ? document.getElementById("defaultPourPreset").value
@@ -3677,6 +3722,110 @@ content %}
     }
   }
 
+  function createStockCategoryRow(category = "") {
+    const row = document.createElement("div");
+    row.className = "form-row stock-category-row";
+    row.innerHTML = `
+      <input
+        type="text"
+        class="form-control stock-category-name"
+        placeholder="e.g., Whiskey, Vodka, Wine"
+        value="${(category || "").replace(/"/g, "&quot;")}"
+      />
+      <button
+        type="button"
+        class="btn btn-sm btn-danger"
+        onclick="removeStockCategoryRow(this)"
+      >
+        Remove
+      </button>
+    `;
+    return row;
+  }
+
+  function addStockCategoryRow(category = "") {
+    document
+      .getElementById("stockCategoryList")
+      .appendChild(createStockCategoryRow(category));
+  }
+
+  function removeStockCategoryRow(button) {
+    const row = button.closest(".stock-category-row");
+    if (row) {
+      row.remove();
+    }
+  }
+
+  function collectStockCategories() {
+    const rows = document.querySelectorAll(".stock-category-row");
+    const categories = [];
+    rows.forEach((row) => {
+      const value = row.querySelector(".stock-category-name").value.trim();
+      if (value) {
+        categories.push(value);
+      }
+    });
+    return [...new Set(categories)];
+  }
+
+  function loadStockCategories() {
+    const categories = Array.isArray(DEFAULT_STOCK_CATEGORIES)
+      ? DEFAULT_STOCK_CATEGORIES
+      : [];
+    if (!categories.length) {
+      addStockCategoryRow("Other");
+      return;
+    }
+    categories.forEach((category) => addStockCategoryRow(category));
+  }
+
+  function replaceStockCategories(categories = []) {
+    const list = document.getElementById("stockCategoryList");
+    if (!list) return;
+    list.innerHTML = "";
+
+    if (!Array.isArray(categories) || !categories.length) {
+      addStockCategoryRow("Other");
+    } else {
+      categories.forEach((category) => addStockCategoryRow(category));
+    }
+  }
+
+  async function resetStockCategoriesToDefaults() {
+    const msg = document.getElementById("stockCategoryResetMsg");
+    if (msg) msg.textContent = "";
+
+    const confirmed = window.confirm(
+      "Reset categories to built-in defaults? This will replace custom categories.",
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${INGRESS}/api/settings/stock-categories/reset`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        throw new Error(`Reset failed: ${res.status}`);
+      }
+
+      const body = await res.json();
+      replaceStockCategories(
+        Array.isArray(body.stock_category_choices)
+          ? body.stock_category_choices
+          : [],
+      );
+
+      if (msg) {
+        msg.textContent = "✓ Categories reset to defaults.";
+      }
+    } catch (err) {
+      console.error("Unable to reset stock categories", err);
+      if (msg) {
+        msg.textContent = "Unable to reset categories. Try again.";
+      }
+    }
+  }
+
   async function testMqttConnection() {
     const message = document.getElementById("mqttTestMsg");
     if (message) message.textContent = "";
@@ -3953,6 +4102,7 @@ content %}
   }
 
   loadKegTypeChoices();
+  loadStockCategories();
   loadPourOptions();
   renderTeamUsers(TEAM_USERS || []);
   renderPosProviderCatalog(INITIAL_POS_PROVIDER_CATALOG || []);
@@ -3965,6 +4115,12 @@ content %}
   if (kegTypeChoicesList) {
     kegTypeChoicesList.addEventListener("input", refreshDefaultKegTypeOptions);
     kegTypeChoicesList.addEventListener("change", refreshDefaultKegTypeOptions);
+  }
+
+  const stockCategoryList = document.getElementById("stockCategoryList");
+  if (stockCategoryList) {
+    stockCategoryList.addEventListener("input", () => {});
+    stockCategoryList.addEventListener("change", () => {});
   }
 
   const pourOptionsList = document.getElementById("pourOptionsList");

@@ -889,6 +889,7 @@ DEFAULT_DATA = {
         "dashboard_manage_button_position": "top-right",
         "bar_stock_enabled": True,
         "public_stock_hidden_categories": list(DEFAULT_HIDDEN_STOCK_CATEGORIES),
+        "stock_category_choices": list(STOCK_CATEGORY_CHOICES),
         "analytics_enabled": True,
         "default_keg_type": "",
         "keg_type_choices": STANDARD_KEG_TYPE_CHOICES,
@@ -2016,6 +2017,9 @@ def _normalize_settings_in_place(data: dict, setup_completed_explicit: bool = Fa
         settings.get("default_keg_type", ""),
         settings.get("keg_type_choices", []),
     )
+    settings["stock_category_choices"] = _normalize_stock_category_choices(
+        settings.get("stock_category_choices", [])
+    )
     settings["menu_qr_mode"] = _normalize_menu_qr_mode(settings.get("menu_qr_mode"))
     settings["display_title_on_tap"] = _normalize_display_title_on_tap(
         settings.get("display_title_on_tap")
@@ -2916,6 +2920,25 @@ def _normalize_default_keg_type(raw_default: str, choices: list[str]) -> str:
             return item
 
     return choices[0]
+
+
+def _normalize_stock_category_choices(raw_choices) -> list[str]:
+    choices = []
+    seen = set()
+
+    if isinstance(raw_choices, list):
+        for item in raw_choices:
+            value = str(item or "").strip()
+            key = value.lower()
+            if not value or key in seen:
+                continue
+            seen.add(key)
+            choices.append(value)
+
+    if choices:
+        return choices
+
+    return list(STOCK_CATEGORY_CHOICES)
 
 
 def _normalize_beers(raw_beers) -> list[dict]:
@@ -4458,6 +4481,14 @@ def api_save_settings():
             not isinstance(category, str) or len(category) > 100 for category in categories
         ):
             return jsonify({"error": "Hidden stock categories must be a list of category names."}), 400
+    
+    if "stock_category_choices" in body:
+        categories = body["stock_category_choices"]
+        if not isinstance(categories, list) or len(categories) > 100 or any(
+            not isinstance(category, str) or len(category) > 100 for category in categories
+        ):
+            return jsonify({"error": "Stock categories must be a list of category names."}), 400
+    
     previous_settings = json.loads(json.dumps(data["settings"]))
     allowed = {
         "measurement",
@@ -4493,6 +4524,7 @@ def api_save_settings():
         "dashboard_manage_button_position",
         "bar_stock_enabled",
         "public_stock_hidden_categories",
+        "stock_category_choices",
         "analytics_enabled",
         "default_keg_type",
         "keg_type_choices",
@@ -5596,6 +5628,19 @@ def api_reset_keg_types_to_defaults():
             "ok": True,
             "keg_type_choices": data["settings"].get("keg_type_choices", []),
             "default_keg_type": data["settings"].get("default_keg_type", ""),
+        }
+    )
+
+
+@app.route("/api/settings/stock-categories/reset", methods=["POST"])
+def api_reset_stock_categories_to_defaults():
+    data = load_data()
+    data["settings"]["stock_category_choices"] = list(STOCK_CATEGORY_CHOICES)
+    save_data(data)
+    return jsonify(
+        {
+            "ok": True,
+            "stock_category_choices": data["settings"].get("stock_category_choices", []),
         }
     )
 
