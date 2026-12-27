@@ -1684,6 +1684,23 @@ body[data-manage-pos="bottom-right"] .dashboard-manage-row {
   font-weight: 700;
   list-style: none;
   padding: 0.9rem 1rem;
+  display: flex;
+  align-items: center;
+  user-select: none;
+}
+
+.settings-collapsible > summary::before {
+  content: "▼";
+  display: inline-block;
+  margin-right: 0.5rem;
+  font-size: 0.8em;
+  transition: transform 0.2s ease;
+  transform: rotateZ(-90deg);
+  flex-shrink: 0;
+}
+
+.settings-collapsible[open] > summary::before {
+  transform: rotateZ(0deg);
 }
 
 .settings-collapsible > summary::-webkit-details-marker {
