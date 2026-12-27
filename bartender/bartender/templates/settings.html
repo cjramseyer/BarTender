@@ -414,32 +414,6 @@ content %}
             </label>
           </div>
           <div class="form-group">
-            <label>App-Only Stock Categories</label>
-            <div
-              class="stock-category-options"
-              id="publicStockHiddenCategories"
-            >
-              {% for category in stock_category_choices %}
-              <label class="radio-label">
-                <input
-                  type="checkbox"
-                  name="public_stock_hidden_category"
-                  value="{{ category }}"
-                  {%
-                  if
-                  category
-                  in
-                  settings.public_stock_hidden_categories
-                  %}checked{%
-                  endif
-                  %}
-                />
-                {{ category }}
-              </label>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="form-group">
             <label class="radio-label">
               {% if settings.api_reference_enabled %}
               <input type="checkbox" id="apiReferenceEnabled" checked />
@@ -649,6 +623,36 @@ content %}
                 Reset Categories
               </button>
               <span id="stockCategoryResetMsg" class="save-msg"></span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>App-Only Categories</label>
+            <small class="muted">
+              Select which categories should only appear in the bar stock interface and not on shopping lists.
+            </small>
+            <div
+              class="stock-category-options"
+              id="publicStockHiddenCategories"
+              style="margin-top: 8px"
+            >
+              {% for category in stock_category_choices %}
+              <label class="radio-label">
+                <input
+                  type="checkbox"
+                  name="public_stock_hidden_category"
+                  value="{{ category }}"
+                  {%
+                  if
+                  category
+                  in
+                  settings.public_stock_hidden_categories
+                  %}checked{%
+                  endif
+                  %}
+                />
+                {{ category }}
+              </label>
+              {% endfor %}
             </div>
           </div>
         </div>
@@ -3740,6 +3744,8 @@ content %}
         Remove
       </button>
     `;
+    const input = row.querySelector(".stock-category-name");
+    input.addEventListener("change", updateAppOnlyCategoriesCheckboxes);
     return row;
   }
 
@@ -3747,12 +3753,14 @@ content %}
     document
       .getElementById("stockCategoryList")
       .appendChild(createStockCategoryRow(category));
+    updateAppOnlyCategoriesCheckboxes();
   }
 
   function removeStockCategoryRow(button) {
     const row = button.closest(".stock-category-row");
     if (row) {
       row.remove();
+      updateAppOnlyCategoriesCheckboxes();
     }
   }
 
@@ -3768,6 +3776,34 @@ content %}
     return [...new Set(categories)];
   }
 
+  function updateAppOnlyCategoriesCheckboxes() {
+    const categories = collectStockCategories();
+    const container = document.getElementById("publicStockHiddenCategories");
+    if (!container) return;
+
+    const currentChecked = new Set(
+      Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(
+        (input) => input.value,
+      ),
+    );
+
+    container.innerHTML = "";
+    categories.forEach((category) => {
+      const label = document.createElement("label");
+      label.className = "radio-label";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "public_stock_hidden_category";
+      input.value = category;
+      if (currentChecked.has(category)) {
+        input.checked = true;
+      }
+      label.appendChild(input);
+      label.appendChild(document.createTextNode(category));
+      container.appendChild(label);
+    });
+  }
+
   function loadStockCategories() {
     const categories = Array.isArray(DEFAULT_STOCK_CATEGORIES)
       ? DEFAULT_STOCK_CATEGORIES
@@ -3777,6 +3813,7 @@ content %}
       return;
     }
     categories.forEach((category) => addStockCategoryRow(category));
+    updateAppOnlyCategoriesCheckboxes();
   }
 
   function replaceStockCategories(categories = []) {
@@ -3789,6 +3826,7 @@ content %}
     } else {
       categories.forEach((category) => addStockCategoryRow(category));
     }
+    updateAppOnlyCategoriesCheckboxes();
   }
 
   async function resetStockCategoriesToDefaults() {
