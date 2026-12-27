@@ -1732,6 +1732,40 @@ body[data-manage-pos="bottom-right"] .dashboard-manage-row {
   word-break: break-word;
 }
 
+.scroll-to-top-btn {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  display: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 999;
+  box-shadow: var(--shadow);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.scroll-to-top-btn:hover {
+  background-color: var(--primary-hover);
+  transform: scale(1.1);
+}
+
+.scroll-to-top-btn:active {
+  transform: scale(0.95);
+}
+
+@media print {
+  .scroll-to-top-btn {
+    display: none !important;
+  }
+}
+
 .settings-url-row {
   display: flex;
   align-items: flex-start;

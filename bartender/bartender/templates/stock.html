@@ -403,6 +403,7 @@ content %}
         throw new Error(result.error || "Unable to save stock item.");
       }
       if (activeShoppingItem) {
+        sessionStorage.setItem("shopping-list-scroll-top", window.scrollY || 0);
         location.href = `${INGRESS}/shopping-list`;
       } else {
         location.reload();
