@@ -593,7 +593,7 @@ content %}
           <div class="form-group">
             <label>Available Categories</label>
             <small class="muted">
-              Manage categories available in the bar stock dropdown.
+              Manage categories available in the bar stock dropdown. Check the box to hide a category from shopping lists.
             </small>
             <div
               id="stockCategoryList"
@@ -623,36 +623,6 @@ content %}
                 Reset Categories
               </button>
               <span id="stockCategoryResetMsg" class="save-msg"></span>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>App-Only Categories</label>
-            <small class="muted">
-              Select which categories should only appear in the bar stock interface and not on shopping lists.
-            </small>
-            <div
-              class="stock-category-options"
-              id="publicStockHiddenCategories"
-              style="margin-top: 8px"
-            >
-              {% for category in stock_category_choices %}
-              <label class="radio-label">
-                <input
-                  type="checkbox"
-                  name="public_stock_hidden_category"
-                  value="{{ category }}"
-                  {%
-                  if
-                  category
-                  in
-                  settings.public_stock_hidden_categories
-                  %}checked{%
-                  endif
-                  %}
-                />
-                {{ category }}
-              </label>
-              {% endfor %}
             </div>
           </div>
         </div>
@@ -1846,6 +1816,9 @@ content %}
   const DEFAULT_STOCK_CATEGORIES = JSON.parse(
     `{{ (settings.stock_category_choices or []) | tojson }}`,
   );
+  const DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES = JSON.parse(
+    `{{ (settings.public_stock_hidden_categories or []) | tojson }}`,
+  );
   const DEFAULT_POUR_OPTIONS = JSON.parse(
     `{{ (settings.pour_options or []) | tojson }}`,
   );
@@ -2221,6 +2194,7 @@ content %}
       : "";
     payload.keg_type_choices = collectKegTypeChoices();
     payload.stock_category_choices = collectStockCategories();
+    payload.public_stock_hidden_categories = collectAppOnlyCategories();
     payload.pour_options = collectPourOptions();
     payload.default_pour_preset = document.getElementById("defaultPourPreset")
       ? document.getElementById("defaultPourPreset").value
@@ -3726,41 +3700,56 @@ content %}
     }
   }
 
-  function createStockCategoryRow(category = "") {
+  function createStockCategoryRow(category = "", isAppOnly = false) {
     const row = document.createElement("div");
     row.className = "form-row stock-category-row";
-    row.innerHTML = `
-      <input
-        type="text"
-        class="form-control stock-category-name"
-        placeholder="e.g., Whiskey, Vodka, Wine"
-        value="${(category || "").replace(/"/g, "&quot;")}"
-      />
-      <button
-        type="button"
-        class="btn btn-sm btn-danger"
-        onclick="removeStockCategoryRow(this)"
-      >
-        Remove
-      </button>
-    `;
-    const input = row.querySelector(".stock-category-name");
-    input.addEventListener("change", updateAppOnlyCategoriesCheckboxes);
+    row.style.display = "flex";
+    row.style.gap = "0.5rem";
+    row.style.alignItems = "center";
+    
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "form-control stock-category-name";
+    input.placeholder = "e.g., Whiskey, Vodka, Wine";
+    input.value = category;
+    input.style.flex = "1";
+    
+    const appOnlyCheckbox = document.createElement("input");
+    appOnlyCheckbox.type = "checkbox";
+    appOnlyCheckbox.className = "stock-category-app-only";
+    appOnlyCheckbox.checked = isAppOnly;
+    appOnlyCheckbox.title = "Hide from shopping lists";
+    appOnlyCheckbox.style.width = "18px";
+    appOnlyCheckbox.style.height = "18px";
+    appOnlyCheckbox.style.cursor = "pointer";
+    appOnlyCheckbox.style.flexShrink = "0";
+    
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn-sm btn-danger";
+    removeBtn.textContent = "Remove";
+    removeBtn.style.flexShrink = "0";
+    removeBtn.onclick = function() {
+      removeStockCategoryRow(this);
+    };
+    
+    row.appendChild(input);
+    row.appendChild(appOnlyCheckbox);
+    row.appendChild(removeBtn);
+    
     return row;
   }
 
-  function addStockCategoryRow(category = "") {
+  function addStockCategoryRow(category = "", isAppOnly = false) {
     document
       .getElementById("stockCategoryList")
-      .appendChild(createStockCategoryRow(category));
-    updateAppOnlyCategoriesCheckboxes();
+      .appendChild(createStockCategoryRow(category, isAppOnly));
   }
 
   function removeStockCategoryRow(button) {
     const row = button.closest(".stock-category-row");
     if (row) {
       row.remove();
-      updateAppOnlyCategoriesCheckboxes();
     }
   }
 
@@ -3776,44 +3765,39 @@ content %}
     return [...new Set(categories)];
   }
 
-  function updateAppOnlyCategoriesCheckboxes() {
-    const categories = collectStockCategories();
-    const container = document.getElementById("publicStockHiddenCategories");
-    if (!container) return;
-
-    const currentChecked = new Set(
-      Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(
-        (input) => input.value,
-      ),
-    );
-
-    container.innerHTML = "";
-    categories.forEach((category) => {
-      const label = document.createElement("label");
-      label.className = "radio-label";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.name = "public_stock_hidden_category";
-      input.value = category;
-      if (currentChecked.has(category)) {
-        input.checked = true;
+  function collectAppOnlyCategories() {
+    const rows = document.querySelectorAll(".stock-category-row");
+    const appOnly = [];
+    rows.forEach((row) => {
+      const checkbox = row.querySelector(".stock-category-app-only");
+      const value = row.querySelector(".stock-category-name").value.trim();
+      if (checkbox && checkbox.checked && value) {
+        appOnly.push(value);
       }
-      label.appendChild(input);
-      label.appendChild(document.createTextNode(category));
-      container.appendChild(label);
     });
+    return appOnly;
+  }
+
+  function updateAppOnlyCategoriesCheckboxes() {
+    // No longer needed - checkboxes are inline
   }
 
   function loadStockCategories() {
     const categories = Array.isArray(DEFAULT_STOCK_CATEGORIES)
       ? DEFAULT_STOCK_CATEGORIES
       : [];
+    const appOnlyCategories = Array.isArray(DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES)
+      ? DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES
+      : [];
+    
     if (!categories.length) {
-      addStockCategoryRow("Other");
+      addStockCategoryRow("Other", appOnlyCategories.includes("Other"));
       return;
     }
-    categories.forEach((category) => addStockCategoryRow(category));
-    updateAppOnlyCategoriesCheckboxes();
+    categories.forEach((category) => {
+      const isAppOnly = appOnlyCategories.includes(category);
+      addStockCategoryRow(category, isAppOnly);
+    });
   }
 
   function replaceStockCategories(categories = []) {
@@ -3821,12 +3805,18 @@ content %}
     if (!list) return;
     list.innerHTML = "";
 
+    const appOnlyCategories = Array.isArray(DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES)
+      ? DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES
+      : [];
+
     if (!Array.isArray(categories) || !categories.length) {
-      addStockCategoryRow("Other");
+      addStockCategoryRow("Other", appOnlyCategories.includes("Other"));
     } else {
-      categories.forEach((category) => addStockCategoryRow(category));
+      categories.forEach((category) => {
+        const isAppOnly = appOnlyCategories.includes(category);
+        addStockCategoryRow(category, isAppOnly);
+      });
     }
-    updateAppOnlyCategoriesCheckboxes();
   }
 
   async function resetStockCategoriesToDefaults() {
