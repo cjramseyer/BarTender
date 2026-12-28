@@ -19,17 +19,25 @@ DEFAULT_HIDDEN_STOCK_CATEGORIES = (
 def normalize_hidden_stock_categories(value) -> list[str]:
     if not isinstance(value, list):
         return list(DEFAULT_HIDDEN_STOCK_CATEGORIES)
+    
+    # Build valid categories set once for efficiency
+    valid_categories = {cat.casefold() for cat in DEFAULT_HIDDEN_STOCK_CATEGORIES}
+    
     categories = []
     seen = set()
     for category in value:
         if not isinstance(category, str):
             continue
         category = category.strip()
-        if category and category.casefold() not in seen:
-            # Only include categories that are still valid
-            if category.casefold() in {cat.casefold() for cat in DEFAULT_HIDDEN_STOCK_CATEGORIES}:
-                categories.append(category)
-            seen.add(category.casefold())
+        if not category:
+            continue
+        category_lower = category.casefold()
+        if category_lower in seen:
+            continue
+        # Only include categories that are still valid
+        if category_lower in valid_categories:
+            categories.append(category)
+        seen.add(category_lower)
     return categories
 
 
