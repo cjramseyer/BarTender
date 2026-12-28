@@ -70,13 +70,7 @@ content %}
       </div>
       <div class="form-group">
         <label>Category</label>
-        <input
-          type="text"
-          id="stockCategory"
-          class="form-control"
-          list="categoryList"
-        />
-        <datalist id="categoryList"></datalist>
+        <select id="stockCategory" class="form-control"></select>
       </div>
       <div class="form-group">
         <label>Quantity</label>
@@ -216,11 +210,12 @@ content %}
   }
 
   function populateCategoryOptions() {
-    const datalist = document.getElementById("categoryList");
-    if (!datalist) {
+    const select = document.getElementById("stockCategory");
+    if (!select) {
       return;
     }
 
+    const current = select.value;
     const categories = new Set(STOCK_CATEGORY_CHOICES);
     BAR_STOCK.forEach((item) => {
       const category = (item.category || "").trim();
@@ -229,14 +224,17 @@ content %}
       }
     });
 
-    datalist.innerHTML = "";
+    select.innerHTML = '<option value="">Select a category…</option>';
     Array.from(categories)
       .sort((a, b) => a.localeCompare(b))
       .forEach((category) => {
         const option = document.createElement("option");
         option.value = category;
-        datalist.appendChild(option);
+        option.textContent = category;
+        select.appendChild(option);
       });
+
+    select.value = current;
   }
 
   function populateStockSizeOptions() {
