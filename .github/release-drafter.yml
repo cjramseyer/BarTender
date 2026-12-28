@@ -4,39 +4,58 @@ tag-template: "v$RESOLVED_VERSION"
 
 categories:
   - title: "⚠️ Breaking Changes"
-    when:
+    labels:
       - "breaking-change"
       - "major"
-    semver-increment: "major"
   - title: "🚀 Features"
-    when:
+    labels:
       - "feature"
       - "feature-request"
       - "enhancement"
       - "new-feature"
-    semver-increment: "minor"
   - title: "🐛 Bug Fixes"
-    when:
+    labels:
       - "bug"
       - "fix"
       - "bugfix"
-    semver-increment: "patch"
   - title: "🔒 Security"
-    when:
+    labels:
       - "security"
-    semver-increment: "patch"
   - title: "🧰 Maintenance"
-    when:
+    labels:
       - "chore"
       - "dependencies"
       - "refactor"
       - "maintenance"
-    semver-increment: "patch"
   - title: "📚 Documentation"
-    when:
+    labels:
       - "documentation"
       - "docs"
-    semver-increment: "patch"
+
+version-resolver:
+  major:
+    labels:
+      - "breaking-change"
+      - "major"
+  minor:
+    labels:
+      - "feature"
+      - "feature-request"
+      - "enhancement"
+      - "new-feature"
+  patch:
+    labels:
+      - "bug"
+      - "fix"
+      - "bugfix"
+      - "security"
+      - "chore"
+      - "dependencies"
+      - "documentation"
+      - "docs"
+      - "maintenance"
+      - "refactor"
+  default: patch
 
 autolabeler:
   - label: "feature"
