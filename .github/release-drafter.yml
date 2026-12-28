@@ -3,48 +3,40 @@ name-template: "v$RESOLVED_VERSION"
 tag-template: "v$RESOLVED_VERSION"
 
 categories:
+  - title: "⚠️ Breaking Changes"
+    when:
+      - "breaking-change"
+      - "major"
+    semver-increment: "major"
   - title: "🚀 Features"
-    labels:
+    when:
       - "feature"
       - "feature-request"
       - "enhancement"
+      - "new-feature"
+    semver-increment: "minor"
   - title: "🐛 Bug Fixes"
-    labels:
+    when:
       - "bug"
       - "fix"
+      - "bugfix"
+    semver-increment: "patch"
   - title: "🔒 Security"
-    labels:
+    when:
       - "security"
+    semver-increment: "patch"
   - title: "🧰 Maintenance"
-    labels:
+    when:
       - "chore"
       - "dependencies"
       - "refactor"
+      - "maintenance"
+    semver-increment: "patch"
   - title: "📚 Documentation"
-    labels:
+    when:
       - "documentation"
       - "docs"
-
-version-resolver:
-  major:
-    labels:
-      - "breaking-change"
-      - "major"
-  minor:
-    labels:
-      - "feature"
-      - "feature-request"
-      - "enhancement"
-  patch:
-    labels:
-      - "bug"
-      - "fix"
-      - "security"
-      - "chore"
-      - "dependencies"
-      - "documentation"
-      - "docs"
-  default: patch
+    semver-increment: "patch"
 
 autolabeler:
   - label: "feature"
@@ -73,7 +65,7 @@ autolabeler:
       - "/^chore.*bump/i"
       - "/⬆️/"
 
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+change-template: "- $CHANGE_TITLE @$CHANGE_AUTHOR (#$CHANGE_NUMBER)"
 change-title-escapes: '\<*_&'
 
 template: |
