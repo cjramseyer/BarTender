@@ -134,38 +134,8 @@ content %}
   const BAR_STOCK = {{ bar_stock | tojson }};
   const STOCK_PREFILL = {{ stock_prefill | tojson }};
   const SHOPPING_ITEM = {{ shopping_item | tojson }};
+  const STOCK_CATEGORY_CHOICES = {{ settings.stock_category_choices | tojson }};
   let activeShoppingItem = null;
-  const DEFAULT_STOCK_CATEGORIES = [
-    "Whiskey",
-    "Bourbon",
-    "Scotch",
-    "Rye",
-    "Irish Whiskey",
-    "Gin",
-    "Vodka",
-    "Rum",
-    "Tequila",
-    "Mezcal",
-    "Brandy",
-    "Cognac",
-    "Liqueur",
-    "Vermouth",
-    "Bitters",
-    "Amaro",
-    "Beer",
-    "Wine",
-    "Sparkling Wine",
-    "Cider",
-    "Sake",
-    "Non-Alcoholic Spirits",
-    "Ready-to-Drink Cocktails",
-    "Mixers",
-    "Tonic / Soda",
-    "Juice",
-    "Syrups",
-    "Garnish",
-    "Other",
-  ];
   const STANDARD_SIZES_US = [
     "12 oz bottle",
     "16 oz bottle",
@@ -251,7 +221,7 @@ content %}
       return;
     }
 
-    const categories = new Set(DEFAULT_STOCK_CATEGORIES);
+    const categories = new Set(STOCK_CATEGORY_CHOICES);
     BAR_STOCK.forEach((item) => {
       const category = (item.category || "").trim();
       if (category) {
@@ -366,6 +336,7 @@ content %}
     document.getElementById("stockQuantity").value = item.quantity;
     setStockSizeFromItem(item);
     document.getElementById("stockNotes").value = item.notes || "";
+    populateCategoryOptions();
     openModal("addStockModal");
   }
 
@@ -402,6 +373,7 @@ content %}
         throw new Error(result.error || "Unable to save stock item.");
       }
       if (activeShoppingItem) {
+        sessionStorage.setItem("shopping-list-scroll-top", window.scrollY || 0);
         location.href = `${INGRESS}/shopping-list`;
       } else {
         location.reload();
@@ -429,6 +401,7 @@ content %}
     document.getElementById("stockStandardSize").value = "";
     document.getElementById("stockCustomSize").value = "";
     toggleCustomStockSize();
+    populateCategoryOptions();
     openModal("addStockModal");
   }
 

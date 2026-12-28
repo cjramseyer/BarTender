@@ -414,32 +414,6 @@ content %}
             </label>
           </div>
           <div class="form-group">
-            <label>App-Only Stock Categories</label>
-            <div
-              class="stock-category-options"
-              id="publicStockHiddenCategories"
-            >
-              {% for category in stock_category_choices %}
-              <label class="radio-label">
-                <input
-                  type="checkbox"
-                  name="public_stock_hidden_category"
-                  value="{{ category }}"
-                  {%
-                  if
-                  category
-                  in
-                  settings.public_stock_hidden_categories
-                  %}checked{%
-                  endif
-                  %}
-                />
-                {{ category }}
-              </label>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="form-group">
             <label class="radio-label">
               {% if settings.api_reference_enabled %}
               <input type="checkbox" id="apiReferenceEnabled" checked />
@@ -609,6 +583,52 @@ content %}
             <small class="muted"
               >Used as the default keg type when a new keg is added.</small
             >
+          </div>
+        </div>
+      </details>
+
+      <details class="settings-collapsible">
+        <summary>Bar Stock Categories</summary>
+        <div class="settings-collapsible-body">
+          <div class="form-group">
+            <label>Available Categories</label>
+            <small class="muted">
+              Manage categories available in the bar stock dropdown. Check the box to hide a category from shopping lists.
+            </small>
+            <div
+              id="stockCategoryList"
+              class="stack-gap-sm"
+              style="
+                margin-top: 8px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+              "
+            ></div>
+            <div
+              style="
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                margin-top: 8px;
+              "
+            >
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                onclick="addStockCategoryRow()"
+              >
+                + Add Category
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                onclick="resetStockCategoriesToDefaults()"
+              >
+                Reset Categories
+              </button>
+              <span id="stockCategoryResetMsg" class="save-msg"></span>
+            </div>
           </div>
         </div>
       </details>
@@ -1798,6 +1818,12 @@ content %}
   const DEFAULT_KEG_TYPE_CHOICES = JSON.parse(
     `{{ (settings.keg_type_choices or []) | tojson }}`,
   );
+  const DEFAULT_STOCK_CATEGORIES = JSON.parse(
+    `{{ (settings.stock_category_choices or []) | tojson }}`,
+  );
+  const DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES = JSON.parse(
+    `{{ (settings.public_stock_hidden_categories or []) | tojson }}`,
+  );
   const DEFAULT_POUR_OPTIONS = JSON.parse(
     `{{ (settings.pour_options or []) | tojson }}`,
   );
@@ -2172,6 +2198,8 @@ content %}
       ? document.getElementById("defaultKegType").value
       : "";
     payload.keg_type_choices = collectKegTypeChoices();
+    payload.stock_category_choices = collectStockCategories();
+    payload.public_stock_hidden_categories = collectAppOnlyCategories();
     payload.pour_options = collectPourOptions();
     payload.default_pour_preset = document.getElementById("defaultPourPreset")
       ? document.getElementById("defaultPourPreset").value
@@ -3677,6 +3705,182 @@ content %}
     }
   }
 
+  function createStockCategoryRow(category = "", isAppOnly = false) {
+    const row = document.createElement("div");
+    row.className = "form-row stock-category-row";
+    row.style.display = "flex";
+    row.style.gap = "0.5rem";
+    row.style.alignItems = "center";
+    
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "form-control stock-category-name";
+    input.placeholder = "e.g., Whiskey, Vodka, Wine";
+    input.value = category;
+    input.style.flex = "1";
+    
+    const appOnlyCheckbox = document.createElement("input");
+    appOnlyCheckbox.type = "checkbox";
+    appOnlyCheckbox.className = "stock-category-app-only";
+    appOnlyCheckbox.checked = isAppOnly;
+    appOnlyCheckbox.title = "Hide from shopping lists";
+    appOnlyCheckbox.style.width = "18px";
+    appOnlyCheckbox.style.height = "18px";
+    appOnlyCheckbox.style.cursor = "pointer";
+    appOnlyCheckbox.style.flexShrink = "0";
+    
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn btn-sm btn-danger";
+    removeBtn.textContent = "Remove";
+    removeBtn.style.flexShrink = "0";
+    removeBtn.onclick = function() {
+      removeStockCategoryRow(this);
+    };
+    
+    row.appendChild(input);
+    row.appendChild(appOnlyCheckbox);
+    row.appendChild(removeBtn);
+    
+    return row;
+  }
+
+  function addStockCategoryRow(category = "", isAppOnly = false) {
+    document
+      .getElementById("stockCategoryList")
+      .appendChild(createStockCategoryRow(category, isAppOnly));
+  }
+
+  function removeStockCategoryRow(button) {
+    const row = button.closest(".stock-category-row");
+    if (row) {
+      row.remove();
+    }
+  }
+
+  function collectStockCategories() {
+    const rows = document.querySelectorAll(".stock-category-row");
+    const categories = [];
+    rows.forEach((row) => {
+      const value = row.querySelector(".stock-category-name").value.trim();
+      if (value) {
+        categories.push(value);
+      }
+    });
+    const unique = [...new Set(categories)];
+    // Sort alphabetically to maintain consistency
+    unique.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    return unique;
+  }
+
+  function collectAppOnlyCategories() {
+    const rows = document.querySelectorAll(".stock-category-row");
+    const appOnly = [];
+    rows.forEach((row) => {
+      const checkbox = row.querySelector(".stock-category-app-only");
+      const value = row.querySelector(".stock-category-name").value.trim();
+      if (checkbox && checkbox.checked && value) {
+        appOnly.push(value);
+      }
+    });
+    // Sort alphabetically for consistency
+    appOnly.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    return appOnly;
+  }
+
+  function updateAppOnlyCategoriesCheckboxes() {
+    // No longer needed - checkboxes are inline
+  }
+
+  function loadStockCategories() {
+    const categories = Array.isArray(DEFAULT_STOCK_CATEGORIES)
+      ? DEFAULT_STOCK_CATEGORIES
+      : [];
+    const appOnlyCategories = Array.isArray(DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES)
+      ? DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES
+      : [];
+    
+    // Merge both lists to ensure no items are missing
+    const allCategories = Array.from(new Set([...categories, ...appOnlyCategories]));
+    
+    if (!allCategories.length) {
+      addStockCategoryRow("Other", appOnlyCategories.includes("Other"));
+      return;
+    }
+    
+    // Sort alphabetically
+    allCategories.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    
+    allCategories.forEach((category) => {
+      const isAppOnly = appOnlyCategories.includes(category);
+      addStockCategoryRow(category, isAppOnly);
+    });
+  }
+
+  function replaceStockCategories(categories = []) {
+    const list = document.getElementById("stockCategoryList");
+    if (!list) return;
+    list.innerHTML = "";
+
+    const appOnlyCategories = Array.isArray(DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES)
+      ? DEFAULT_PUBLIC_STOCK_HIDDEN_CATEGORIES
+      : [];
+
+    // Merge both lists to ensure no items are missing
+    const allCategories = Array.isArray(categories) ? [...categories] : [];
+    appOnlyCategories.forEach((cat) => {
+      if (!allCategories.includes(cat)) {
+        allCategories.push(cat);
+      }
+    });
+
+    if (!allCategories.length) {
+      addStockCategoryRow("Other", appOnlyCategories.includes("Other"));
+    } else {
+      // Sort alphabetically
+      allCategories.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      allCategories.forEach((category) => {
+        const isAppOnly = appOnlyCategories.includes(category);
+        addStockCategoryRow(category, isAppOnly);
+      });
+    }
+  }
+
+  async function resetStockCategoriesToDefaults() {
+    const msg = document.getElementById("stockCategoryResetMsg");
+    if (msg) msg.textContent = "";
+
+    const confirmed = window.confirm(
+      "Reset categories to built-in defaults? This will replace custom categories.",
+    );
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${INGRESS}/api/settings/stock-categories/reset`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        throw new Error(`Reset failed: ${res.status}`);
+      }
+
+      const body = await res.json();
+      replaceStockCategories(
+        Array.isArray(body.stock_category_choices)
+          ? body.stock_category_choices
+          : [],
+      );
+
+      if (msg) {
+        msg.textContent = "✓ Categories reset to defaults.";
+      }
+    } catch (err) {
+      console.error("Unable to reset stock categories", err);
+      if (msg) {
+        msg.textContent = "Unable to reset categories. Try again.";
+      }
+    }
+  }
+
   async function testMqttConnection() {
     const message = document.getElementById("mqttTestMsg");
     if (message) message.textContent = "";
@@ -3953,6 +4157,7 @@ content %}
   }
 
   loadKegTypeChoices();
+  loadStockCategories();
   loadPourOptions();
   renderTeamUsers(TEAM_USERS || []);
   renderPosProviderCatalog(INITIAL_POS_PROVIDER_CATALOG || []);
@@ -3965,6 +4170,12 @@ content %}
   if (kegTypeChoicesList) {
     kegTypeChoicesList.addEventListener("input", refreshDefaultKegTypeOptions);
     kegTypeChoicesList.addEventListener("change", refreshDefaultKegTypeOptions);
+  }
+
+  const stockCategoryList = document.getElementById("stockCategoryList");
+  if (stockCategoryList) {
+    stockCategoryList.addEventListener("input", () => {});
+    stockCategoryList.addEventListener("change", () => {});
   }
 
   const pourOptionsList = document.getElementById("pourOptionsList");
