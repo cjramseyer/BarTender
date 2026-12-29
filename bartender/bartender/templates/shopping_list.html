@@ -4,6 +4,11 @@ content %}
 <div class="page-header">
   <h1>Shopping List</h1>
   <div class="drink-actions no-print">
+    <select id="sortOptions" class="form-control" onchange="applySortOrder()">
+      <option value="by-drink">Sort by Drink</option>
+      <option value="by-ingredient">Sort by Ingredient</option>
+      <option value="alphabetic">Sort Alphabetically</option>
+    </select>
     <a href="{{ ingress }}/drinks" class="btn btn-secondary">Drinks</a>
     <button type="button" class="btn btn-primary" onclick="window.print()">
       Print List
@@ -32,28 +37,67 @@ content %}
   'drinks' }}
 </p>
 {% set labels = {'out_of_stock': 'Out of stock', 'not_linked': 'Not in bar
-stock', 'missing_stock': 'Stock item missing'} %} {% for drink in drink_groups
-%}
-<section class="shopping-drink" id="shopping-drink-{{ drink.id }}">
-  <h2>
-    <a href="{{ ingress }}/drinks#recipe-{{ drink.id }}">{{ drink.name }}</a>
-  </h2>
-  <ul class="shopping-items">
-    {% for item in drink['items'] %}
-    <li class="shopping-item">
-      <div class="shopping-item-name">
-        <h3>{{ item.name }}</h3>
+stock', 'missing_stock': 'Stock item missing'} %}
+
+<div id="shoppingListContainer">
+  <div id="byDrinkView">
+    {% for drink in drink_groups %}
+    <section class="shopping-drink" id="shopping-drink-{{ drink.id }}">
+      <h2>
+        <a href="{{ ingress }}/drinks#recipe-{{ drink.id }}">{{ drink.name }}</a>
+      </h2>
+      <ul class="shopping-items">
+        {% for item in drink['items'] %}
+        <li class="shopping-item">
+          <div class="shopping-item-name">
+            <h3>{{ item.name }}</h3>
+            <span class="drink-status drink-status-missing"
+              >{{ labels[item.availability] }}</span
+            >
+            {% if item.optional %}<span class="muted">Optional</span>{% endif %}
+          </div>
+          <div class="shopping-item-recipes">
+            {% set shared = item.recipes | rejectattr('id', 'equalto', drink.id) |
+            list %} {% if shared %}
+            <span class="muted">Also needed for</span>
+            <ul>
+              {% for recipe in shared %}
+              <li>
+                <a href="{{ ingress }}/drinks#recipe-{{ recipe.id }}"
+                  >{{ recipe.name }}</a
+                >{% if recipe.optional %} <span class="muted">(optional)</span>{%
+                endif %}
+              </li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+          <a
+            href="{{ ingress }}/stock?shopping_item={{ item.name | urlencode }}{% if item.stock_id is not none %}&amp;shopping_stock_id={{ item.stock_id }}{% endif %}"
+            class="btn btn-sm btn-secondary no-print"
+            >Add to Bar Stock</a
+          >
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+
+  <div id="byIngredientView" style="display: none;">
+    {% for item in items %}
+    <section class="shopping-item-section" id="shopping-ingredient-{{ loop.index0 }}">
+      <h2>{{ item.name }}</h2>
+      <div class="shopping-item-details">
         <span class="drink-status drink-status-missing"
           >{{ labels[item.availability] }}</span
         >
         {% if item.optional %}<span class="muted">Optional</span>{% endif %}
       </div>
       <div class="shopping-item-recipes">
-        {% set shared = item.recipes | rejectattr('id', 'equalto', drink.id) |
-        list %} {% if shared %}
-        <span class="muted">Also needed for</span>
+        <span class="muted">Needed for</span>
         <ul>
-          {% for recipe in shared %}
+          {% for recipe in item.recipes %}
           <li>
             <a href="{{ ingress }}/drinks#recipe-{{ recipe.id }}"
               >{{ recipe.name }}</a
@@ -62,23 +106,55 @@ stock', 'missing_stock': 'Stock item missing'} %} {% for drink in drink_groups
           </li>
           {% endfor %}
         </ul>
-        {% endif %}
       </div>
       <a
         href="{{ ingress }}/stock?shopping_item={{ item.name | urlencode }}{% if item.stock_id is not none %}&amp;shopping_stock_id={{ item.stock_id }}{% endif %}"
         class="btn btn-sm btn-secondary no-print"
         >Add to Bar Stock</a
       >
-    </li>
+    </section>
     {% endfor %}
-  </ul>
-</section>
-{% endfor %} {% else %}
+  </div>
+
+  <div id="alphabeticView" style="display: none;">
+    {% for item in items | sort(attribute='name') %}
+    <section class="shopping-item-section" id="shopping-alpha-{{ loop.index0 }}">
+      <h2>{{ item.name }}</h2>
+      <div class="shopping-item-details">
+        <span class="drink-status drink-status-missing"
+          >{{ labels[item.availability] }}</span
+        >
+        {% if item.optional %}<span class="muted">Optional</span>{% endif %}
+      </div>
+      <div class="shopping-item-recipes">
+        <span class="muted">Needed for</span>
+        <ul>
+          {% for recipe in item.recipes %}
+          <li>
+            <a href="{{ ingress }}/drinks#recipe-{{ recipe.id }}"
+              >{{ recipe.name }}</a
+            >{% if recipe.optional %} <span class="muted">(optional)</span>{%
+            endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <a
+        href="{{ ingress }}/stock?shopping_item={{ item.name | urlencode }}{% if item.stock_id is not none %}&amp;shopping_stock_id={{ item.stock_id }}{% endif %}"
+        class="btn btn-sm btn-secondary no-print"
+        >Add to Bar Stock</a
+      >
+    </section>
+    {% endfor %}
+  </div>
+</div> {% else %}
 <p class="muted" role="status">
   No missing or out-of-stock recipe ingredients.
 </p>
 {% endif %} {% endblock %} {% block scripts %}
 <script>
+  const SORT_PREFERENCE_KEY = "shopping-list-sort-option";
+
   function scrollToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -97,10 +173,41 @@ stock', 'missing_stock': 'Stock item missing'} %} {% for drink in drink_groups
     btn.style.display = window.scrollY > 300 ? "block" : "none";
   }
 
+  function applySortOrder() {
+    const sortOption = document.getElementById("sortOptions")?.value || "by-drink";
+    localStorage.setItem(SORT_PREFERENCE_KEY, sortOption);
+
+    const byDrinkView = document.getElementById("byDrinkView");
+    const byIngredientView = document.getElementById("byIngredientView");
+    const alphabeticView = document.getElementById("alphabeticView");
+
+    if (byDrinkView) byDrinkView.style.display = "none";
+    if (byIngredientView) byIngredientView.style.display = "none";
+    if (alphabeticView) alphabeticView.style.display = "none";
+
+    if (sortOption === "by-drink" && byDrinkView) {
+      byDrinkView.style.display = "";
+    } else if (sortOption === "by-ingredient" && byIngredientView) {
+      byIngredientView.style.display = "";
+    } else if (sortOption === "alphabetic" && alphabeticView) {
+      alphabeticView.style.display = "";
+    }
+  }
+
+  function restoreSortPreference() {
+    const sortOption = localStorage.getItem(SORT_PREFERENCE_KEY) || "by-drink";
+    const selectElement = document.getElementById("sortOptions");
+    if (selectElement) {
+      selectElement.value = sortOption;
+      applySortOrder();
+    }
+  }
+
   window.addEventListener("scroll", toggleScrollToTopButton);
   document.addEventListener("DOMContentLoaded", () => {
     restoreScrollPosition();
     toggleScrollToTopButton();
+    restoreSortPreference();
   });
 </script>
 {% endblock %}
