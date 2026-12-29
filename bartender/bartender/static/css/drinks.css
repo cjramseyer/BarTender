@@ -253,3 +253,40 @@
     justify-self: start;
   }
 }
+
+#sortOptions {
+  min-width: 150px;
+  flex-shrink: 0;
+}
+
+.shopping-item-section {
+  border-bottom: 1px solid var(--border);
+  padding: 1.5rem 0;
+}
+
+.shopping-item-section h2 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.3rem;
+}
+
+.shopping-item-details {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.shopping-item-recipes {
+  margin-bottom: 1rem;
+}
+
+.shopping-item-recipes span {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.shopping-item-recipes ul {
+  margin: 0 0 0 1.5rem;
+  padding: 0;
+}
